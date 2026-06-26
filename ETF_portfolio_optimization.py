@@ -26,3 +26,7 @@ data.columns = list(tickers.keys())
 # 2. DAILY TO MONTHLY RETURNS
 monthly_prices = data.ffill().resample('ME').last()
 monthly_returns = monthly_prices.pct_change().dropna()
+
+# 3. EXPECTED RETURNS AND COVARIANCE MATRIX
+mean_returns = monthly_returns.mean()
+cov_matrix = monthly_returns.cov()
