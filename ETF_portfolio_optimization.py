@@ -59,3 +59,42 @@ plt.xlabel('Annual Volatility')
 plt.ylabel('Annual Return')
 plt.title('Efficient Frontier - Markowitz Portfolio Optimization')
 plt.show()
+
+# 6. EFFICIENT FRONTIER OPTIMIZATION
+
+num_assets = len(mean_returns)
+
+def portfolio_performance(weights, mean_returns, cov_matrix):
+    returns = np.dot(mean_returns, weights) * 12
+    std = np.sqrt(np.dot(weights.T, np.dot(cov_matrix * 12, weights)))
+    return returns, std
+
+def negative_sharpe(weights, mean_returns, cov_matrix, risk_free_rate=0.02):
+    portfolio_return, portfolio_std = portfolio_performance(weights, mean_returns, cov_matrix)
+    return -(portfolio_return - risk_free_rate) / portfolio_std
+
+def portfolio_volatility(weights, mean_returns, cov_matrix):
+    return portfolio_performance(weights, mean_returns, cov_matrix)[1]
+
+# Constraints: weights sum to 1
+constraints = ({'type': 'eq', 'fun': lambda x: np.sum(x) - 1})
+# Bounds: each weight between 0 and 1 (no short selling)
+bounds = tuple((0, 1) for _ in range(num_assets))
+# Initial guess: equal weights
+init_guess = num_assets * [1. / num_assets]
+
+# A) MAXIMUM SHARPE RATIO PORTFOLIO
+max_sharpe_result = minimize(negative_sharpe, init_guess,
+                               args=(mean_returns, cov_matrix),
+                               method='SLSQP', bounds=bounds, constraints=constraints)
+
+max_sharpe_weights = max_sharpe_result.x
+max_sharpe_return, max_sharpe_std = portfolio_performance(max_sharpe_weights, mean_returns, cov_matrix)
+
+# B) MINIMUM VARIANCE PORTFOLIO
+min_var_result = minimize(portfolio_volatility, init_guess,
+                            args=(mean_returns, cov_matrix),
+                            method='SLSQP', bounds=bounds, constraints=constraints)
+
+min_var_weights = min_var_result.x
+min_var_return, min_var_std = portfolio_performance(min_var_weights, mean_returns, cov_matrix)
