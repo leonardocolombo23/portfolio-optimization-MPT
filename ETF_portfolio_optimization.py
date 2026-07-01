@@ -96,12 +96,34 @@ min_var_result = minimize(portfolio_volatility, init_guess,
 min_var_weights = min_var_result.x
 min_var_return, min_var_std = portfolio_performance(min_var_weights, mean_returns, cov_matrix)
 
-# 6. FINAL PLOT - Monte Carlo + Efficient Frontier + Key Portfolios
+# 6. EFFICIENT FRONTIER LINE
+frontier_returns = []
+frontier_volatilities = []
+
+# Range of target returns between min variance and max return
+target_returns = np.linspace(min_var_return, max_sharpe_return * 1.2, 100)
+
+for target in target_returns:
+    constraints = (
+        {'type': 'eq', 'fun': lambda x: np.sum(x) - 1},
+        {'type': 'eq', 'fun': lambda x, t=target: portfolio_performance(x, mean_returns, cov_matrix)[0] - t}
+    )
+    result = minimize(portfolio_volatility, init_guess,
+                      args=(mean_returns, cov_matrix),
+                      method='SLSQP', bounds=bounds, constraints=constraints)
+    if result.success:
+        frontier_returns.append(target)
+        frontier_volatilities.append(result.fun)
+
+# 7. FINAL PLOT - Monte Carlo + Efficient Frontier + Key Portfolios
 plt.figure(figsize=(12, 8))
 
 # Monte Carlo cloud
 plt.scatter(results[1, :], results[0, :], c=results[2, :], cmap='viridis', alpha=0.4, s=5, label='Random Portfolios')
 plt.colorbar(label='Sharpe Ratio')
+
+# Efficient frontier line
+plt.plot(frontier_volatilities, frontier_returns, 'r-', linewidth=2, label='Efficient Frontier')
 
 # Maximum Sharpe Ratio portfolio
 plt.scatter(max_sharpe_std, max_sharpe_return, marker='*', color='red', s=500, label='Max Sharpe Ratio')
@@ -114,3 +136,5 @@ plt.ylabel('Annual Return')
 plt.title('Efficient Frontier - Markowitz Portfolio Optimization')
 plt.legend(labelspacing=0.8)
 plt.show()
+
+print()
