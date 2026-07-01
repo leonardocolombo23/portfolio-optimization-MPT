@@ -51,16 +51,7 @@ for i in range(num_portfolios):
     results[1, i] = portfolio_volatility
     results[2, i] = (portfolio_return - 0.02) / portfolio_volatility
 
-# 5. PLOT
-plt.figure(figsize=(12, 8))
-plt.scatter(results[1, :], results[0, :], c=results[2, :], cmap='viridis', alpha=0.5, s=5)
-plt.colorbar(label='Sharpe Ratio')
-plt.xlabel('Annual Volatility')
-plt.ylabel('Annual Return')
-plt.title('Efficient Frontier - Markowitz Portfolio Optimization')
-plt.show()
-
-# 6. EFFICIENT FRONTIER OPTIMIZATION
+# 5. EFFICIENT FRONTIER OPTIMIZATION
 
 num_assets = len(mean_returns)
 
@@ -78,8 +69,14 @@ def portfolio_volatility(weights, mean_returns, cov_matrix):
 
 # Constraints: weights sum to 1
 constraints = ({'type': 'eq', 'fun': lambda x: np.sum(x) - 1})
-# Bounds: each weight between 0 and 1 (no short selling)
-bounds = tuple((0, 1) for _ in range(num_assets))
+# Max 30% per asset, excluding Short USD/EUR
+bounds = []
+for name in mean_returns.index:
+    if name == 'WisdomTree Short USD Long EUR':
+        bounds.append((0, 0))  # excluded
+    else:
+        bounds.append((0, 0.30))
+bounds = tuple(bounds)
 # Initial guess: equal weights
 init_guess = num_assets * [1. / num_assets]
 
@@ -98,3 +95,22 @@ min_var_result = minimize(portfolio_volatility, init_guess,
 
 min_var_weights = min_var_result.x
 min_var_return, min_var_std = portfolio_performance(min_var_weights, mean_returns, cov_matrix)
+
+# 6. FINAL PLOT - Monte Carlo + Efficient Frontier + Key Portfolios
+plt.figure(figsize=(12, 8))
+
+# Monte Carlo cloud
+plt.scatter(results[1, :], results[0, :], c=results[2, :], cmap='viridis', alpha=0.4, s=5, label='Random Portfolios')
+plt.colorbar(label='Sharpe Ratio')
+
+# Maximum Sharpe Ratio portfolio
+plt.scatter(max_sharpe_std, max_sharpe_return, marker='*', color='red', s=500, label='Max Sharpe Ratio')
+
+# Minimum Variance portfolio
+plt.scatter(min_var_std, min_var_return, marker='*', color='blue', s=500, label='Min Variance')
+
+plt.xlabel('Annual Volatility')
+plt.ylabel('Annual Return')
+plt.title('Efficient Frontier - Markowitz Portfolio Optimization')
+plt.legend(labelspacing=0.8)
+plt.show()
