@@ -135,6 +135,5 @@ plt.xlabel('Annual Volatility')
 plt.ylabel('Annual Return')
 plt.title('Efficient Frontier - Markowitz Portfolio Optimization')
 plt.legend(labelspacing=0.8)
+plt.savefig('efficient_frontier.png', dpi=150, bbox_inches='tight')
 plt.show()
-
-print()
